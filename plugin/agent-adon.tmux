@@ -30,7 +30,7 @@ ascii='#{?#{==:#{@agent_adon_connected},1},#{?#{==:#{@agent_adon_state},working}
 # Existing @pane_name is reused rather than overwritten.
 # Keep room for four lights, the button, and border padding. On very
 # narrow panes hide the name rather than allow it to displace the lights.
-left='#{?#{e|<=:#{pane_width},11},,#{=/#{e|-:#{pane_width},11}:#{?@pane_name,#{@pane_name},#{pane_title}}#{?@agent_adon_detail, · #{@agent_adon_detail},}}}'
+left='#{?#{e|<=:#{pane_width},11},,#{=/#{e|-:#{pane_width},11}:#{?#{==:#{@pane_name},},#{pane_title},#{@pane_name}}#{?#{==:#{@agent_adon_detail},},, · #{@agent_adon_detail}}}}'
 label="$left"'#[align=right]#{E:@agent_adon_indicator_format}'
 ascii_label="$left"'#[align=right]#{E:@agent_adon_ascii_indicator_format}'
 
