@@ -19,7 +19,7 @@ def state_for(payload):
     state = payload.get("agent_state")
     if state == "idle":
         count = payload.get("task_count", 0)
-        return "working" if isinstance(count, (int, float)) and count > 0 else "idle"
+        return "working" if isinstance(count, (int, float)) and not isinstance(count, bool) and count > 0 else "idle"
     if state in ("working", "tool_use", "reviewing", "initializing"):
         return "working"
     if state == "authenticating":

@@ -59,6 +59,7 @@ if [ "$command" = get ]; then
     pane_exists || fail 'pane not found on the selected tmux server'
     value=$(tmux show-options -p -v -t "$pane" "$key" 2>/dev/null || :)
     if [ "$field" = state ] && [ -z "$value" ]; then value=unknown; fi
+    if [ "$field" = connected ] && [ -z "$value" ]; then value=0; fi
     printf '%s\n' "$value"
     exit 0
 fi
@@ -69,6 +70,8 @@ if [ "$command" = connect ] || [ "$command" = disconnect ]; then
         tmux set-option -p -t "$pane" @agent_adon_connected 1
     else
         tmux set-option -p -t "$pane" @agent_adon_connected 0
+        tmux set-option -p -t "$pane" @agent_adon_detail ""
+        tmux set-option -p -t "$pane" @agent_adon_updated "$(date +%s)"
         tmux set-option -p -t "$pane" @agent_adon_state unknown
     fi
     exit 0
@@ -85,10 +88,17 @@ validate_text() {
 }
 if [ "$name_set" -eq 1 ]; then validate_text "$name"; fi
 if [ "$detail_set" -eq 1 ]; then validate_text "$detail"; fi
+# tmux-specific literal value handling for a trailing command separator.
+tmux_text() {
+    case "$1" in
+    *';') printf '%s' "${1%;}"'\;' ;;
+    *) printf '%s' "$1" ;;
+    esac
+}
 pane_exists || fail 'pane not found on the selected tmux server'
-if [ "$name_set" -eq 1 ]; then tmux set-option -p -t "$pane" @pane_name "$name"; fi
+if [ "$name_set" -eq 1 ]; then tmux set-option -p -t "$pane" @pane_name "$(tmux_text "$name")"; fi
 # Reset an old reason when the caller changes state without a new detail.
-tmux set-option -p -t "$pane" @agent_adon_detail "$detail"
+tmux set-option -p -t "$pane" @agent_adon_detail "$(tmux_text "$detail")"
 tmux set-option -p -t "$pane" @agent_adon_updated "$(date +%s)"
 tmux set-option -p -t "$pane" @agent_adon_state "$state"
 # An explicit valid status is also a report from a user or adapter.

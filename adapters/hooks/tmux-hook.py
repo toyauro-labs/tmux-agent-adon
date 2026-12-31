@@ -12,6 +12,10 @@ import subprocess
 import sys
 
 
+def tty_name(path):
+    return path[len("/dev/"):] if path.startswith("/dev/") else Path(path).name
+
+
 def owner_pane(agent, rows, ancestors, session=None):
     for command, tty in ancestors:
         if Path(command).name != agent:
@@ -19,7 +23,7 @@ def owner_pane(agent, rows, ancestors, session=None):
         if tty in ("", "?", "??", "-"):
             continue
         matches = [row[0] for row in rows
-                   if Path(row[1]).name == tty
+                   if tty_name(row[1]) == tty
                    and (session is None or row[2] == session)]
         return matches[0] if len(matches) == 1 else None
     return None
@@ -27,7 +31,7 @@ def owner_pane(agent, rows, ancestors, session=None):
 
 def bound_pane(agent, session_id, rows, inspect, session=None):
     """A shared daemon has no TTY; accept only an explicit live binding."""
-    if agent != "codex" or not isinstance(session_id, str):
+    if agent != "codex" or not isinstance(session_id, str) or not session_id:
         return None
     matches = []
     for row in rows:
@@ -39,7 +43,7 @@ def bound_pane(agent, session_id, rows, inspect, session=None):
         if process is None:
             continue
         if (Path(process["command"]).name == agent
-                and process["tty"] == Path(row[1]).name
+                and process["tty"] == tty_name(row[1])
                 and "+" in process["stat"]
                 and not any(flag in process["stat"] for flag in "ZX")
                 and " ".join(process["start"].split()) == " ".join(row[5].split())):
@@ -98,10 +102,11 @@ def main():
             ancestors.append((info[2], info[1]))
             if parent <= 1:
                 break
-        pane = owner_pane(agent, rows, ancestors, os.environ.get("ADON_SESSION"))
+        session = os.environ.get("ADON_SESSION") or None
+        pane = owner_pane(agent, rows, ancestors, session)
         if pane is None:
             pane = bound_pane(agent, payload.get("session_id"), rows,
-                              inspect_process, os.environ.get("ADON_SESSION"))
+                              inspect_process, session)
         diagnostic["ancestors"] = [(Path(command).name, tty) for command, tty in ancestors]
         diagnostic["pane"] = pane
         if pane is None:

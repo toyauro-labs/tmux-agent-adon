@@ -89,7 +89,7 @@ def main():
     if (state or disconnect) and os.environ.get("TMUX_PANE"):
         try:
             lamp = os.environ.get("LAMP_BIN") or str(Path(__file__).resolve().parents[2] / "bin" / "lamp")
-            if agent == "claude" and event == "SessionStart":
+            if (agent == "claude" and event == "SessionStart") or (state and state[0] == "unknown"):
                 subprocess.run([lamp, "connect"], stdin=subprocess.DEVNULL,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                timeout=1, check=False)

@@ -13,6 +13,10 @@ class BindingError(RuntimeError):
     pass
 
 
+def tty_name(path):
+    return path[len("/dev/"):] if path.startswith("/dev/") else Path(path).name
+
+
 def output(args):
     try:
         return subprocess.check_output(args, text=True, stderr=subprocess.PIPE, timeout=3)
@@ -38,7 +42,7 @@ def foreground_codex(tty, run=output):
         if len(columns) != 4:
             continue
         pid, process_tty, state, command = columns
-        if (process_tty == Path(tty).name and Path(command).name == "codex"
+        if (process_tty == tty_name(tty) and Path(command).name == "codex"
                 and "+" in state and not any(flag in state for flag in "ZX")):
             if pid.isdigit():
                 matches.append(pid)
@@ -58,12 +62,12 @@ def bind(pane, session_id, *, env=None, run=output):
     env = os.environ if env is None else env
     if not env.get("TMUX"):
         raise BindingError("TMUX must select the intended running tmux server")
-    if not re.fullmatch(r"%[0-9]+", pane):
+    if not isinstance(pane, str) or not re.fullmatch(r"%[0-9]+", pane):
         raise BindingError("pane must be an explicit tmux ID such as %3")
     try:
         if str(uuid.UUID(session_id)) != session_id.lower():
             raise ValueError("not canonical")
-    except (ValueError, AttributeError) as exc:
+    except (ValueError, TypeError, AttributeError) as exc:
         raise BindingError("session ID must be a canonical UUID from Codex /status") from exc
     session_id = session_id.lower()
     initial = panel_metadata(pane, run)
